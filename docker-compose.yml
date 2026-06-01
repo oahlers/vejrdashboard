@@ -43,6 +43,12 @@ services:
     restart: unless-stopped
     networks:
       - vejrdashboard-net
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+        reservations:
+          memory: 4G
 
 networks:
   vejrdashboard-net:

@@ -2,7 +2,7 @@
 
 import pytest
 
-from backend.models.schemas import WeatherDataPoint
+from backend.models.schemas import WeatherDataPoint, WeatherStats
 from backend.utils.data_processing import (
     build_weather_summary,
     compute_stats,
@@ -91,7 +91,7 @@ class TestParseWeatherData:
                 "time": ["2024-01-01", "2024-01-02"],
                 "temperature_2m_max": [5.0, None],
                 "temperature_2m_min": [1.0, None],
-                "temperature_2m_mean": [3.0, None],
+                "temperature_2m_mean": [2.0, None],
                 "precipitation_sum": [0.0, None],
                 "windspeed_10m_max": [10.0, None],
             }
@@ -152,37 +152,29 @@ class TestComputeStats:
 # ---------------------------------------------------------------------------
 
 class TestBuildWeatherSummary:
-    def test_includes_city_name(
-        self, sample_data_points: list[WeatherDataPoint]
-    ) -> None:
-        from backend.models.schemas import WeatherStats
-        stats = WeatherStats(
+    @pytest.fixture
+    def sample_stats(self) -> WeatherStats:
+        return WeatherStats(
             temp_mean=2.0, temp_std=1.5, temp_max=7.0,
             temp_min=-3.0, total_precipitation=7.5, avg_windspeed=11.0,
         )
-        summary = build_weather_summary("København", sample_data_points, stats)
+
+    def test_includes_city_name(
+        self, sample_data_points: list[WeatherDataPoint], sample_stats: WeatherStats
+    ) -> None:
+        summary = build_weather_summary("København", sample_data_points, sample_stats)
         assert "København" in summary
 
     def test_includes_period_dates(
-        self, sample_data_points: list[WeatherDataPoint]
+        self, sample_data_points: list[WeatherDataPoint], sample_stats: WeatherStats
     ) -> None:
-        from backend.models.schemas import WeatherStats
-        stats = WeatherStats(
-            temp_mean=2.0, temp_std=1.5, temp_max=7.0,
-            temp_min=-3.0, total_precipitation=7.5, avg_windspeed=11.0,
-        )
-        summary = build_weather_summary("Test", sample_data_points, stats)
+        summary = build_weather_summary("Test", sample_data_points, sample_stats)
         assert "2024-01-01" in summary
         assert "2024-01-03" in summary
 
     def test_returns_string(
-        self, sample_data_points: list[WeatherDataPoint]
+        self, sample_data_points: list[WeatherDataPoint], sample_stats: WeatherStats
     ) -> None:
-        from backend.models.schemas import WeatherStats
-        stats = WeatherStats(
-            temp_mean=2.0, temp_std=1.5, temp_max=7.0,
-            temp_min=-3.0, total_precipitation=7.5, avg_windspeed=11.0,
-        )
-        result = build_weather_summary("Test", sample_data_points, stats)
+        result = build_weather_summary("Test", sample_data_points, sample_stats)
         assert isinstance(result, str)
         assert len(result) > 0
